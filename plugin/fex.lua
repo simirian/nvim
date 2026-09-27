@@ -17,6 +17,18 @@ local ns = vim.api.nvim_create_namespace("fex")
 --- @type table<integer, Async>
 local upthreads = {}
 
+--- Stores a temporary buffer number.
+--- @type integer | nil
+local _tmp_buffer
+
+--- Returns the fex temporary buffer.
+--- @return integer
+local function tmp_buffer()
+  if _tmp_buffer then return _tmp_buffer end
+  _tmp_buffer = vim.api.nvim_create_buf(false, true)
+  return _tmp_buffer
+end
+
 --- Creates a file or directory if the path ends in '/'. The path must not yet
 --- exist. Parent directories will be created as needed.
 --- @param path string The path to create.
@@ -99,7 +111,6 @@ local function rm(path)
       if bufnr ~= -1 then
         upthreads[bufnr]:abort()
         upthreads[bufnr] = nil
-        vim.api.nvim_buf_delete(bufnr, { force = true })
       end
     else
       local _, err = vim.uv.fs_unlink(path)
@@ -141,7 +152,7 @@ end
 
 --- Updates a fex directory buffer.
 --- @param bufnr integer The buffer to update.
-local function dir_update(bufnr)
+local function dir_sync(bufnr)
   local bufname = vim.api.nvim_buf_get_name(bufnr)
   local stat = vim.uv.fs_stat(bufname)
   if not stat or stat.type ~= "directory" then
@@ -221,6 +232,18 @@ local function dir_update(bufnr)
   upthreads[bufnr]:run()
 end
 
+local function dir_update(bufnr)
+  local bufname = vim.api.nvim_buf_get_name(bufnr)
+  local stat = vim.uv.fs_stat(bufname)
+  if not stat or stat.type ~= "directory" then
+    vim.cmd.buffer(tmp_buffer())
+    vim.api.nvim_buf_delete(bufnr, {force = true})
+    vim.cmd.edit(bufname)
+  else
+    dir_sync(bufnr)
+  end
+end
+
 --- Map from source ids to a set of destinations. An id of 0 indicates that a
 --- file is completely new.
 --- @type table<integer, table<string, true>>
@@ -233,7 +256,7 @@ local targets = {}
 --- Adds all files in a fex buffer to the changes listing.
 --- @param bufnr integer The buffer to get the changes of.
 --- @return boolean ok
-local function dir_addchanges(bufnr)
+local function dir_add_changes(bufnr)
   local bufname = vim.api.nvim_buf_get_name(bufnr)
   local ok = true
   for _, line in ipairs(vim.api.nvim_buf_get_lines(bufnr, 0, -1, false)) do
@@ -263,6 +286,22 @@ local function dir_addchanges(bufnr)
   for _, child in ipairs(vim.b[bufnr].fex_visible) do
     local id = swapnameid(vim.fs.normalize(bufname .. "/" .. child.name))
     changes[id] = changes[id] or {}
+  end
+  return ok
+end
+
+local function add_changes()
+  local ok = true
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.b[bufnr].fex_loading then
+      vim.notify("FEXE6: fex buffer is loading: " .. vim.api.nvim_buf_get_name(bufnr))
+      return false
+    end
+    if vim.b[bufnr].fex_visible then
+      if not dir_add_changes(bufnr) then
+        ok = false
+      end
+    end
   end
   return ok
 end
@@ -396,33 +435,23 @@ local function commit()
   end
 end
 
+local function update()
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.bo[bufnr].filetype == "fex" then
+      dir_update(bufnr)
+    end
+  end
+end
+
 --- Tries to update the file system based on the contents of fex buffers.
 local function sync()
   changes = {}
   targets = {}
-  local fexbufs = {}
-  local ok = true
-  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
-    if vim.b[bufnr].fex_loading then
-      vim.notify("FEXE6: fex buffer is loading: " .. vim.api.nvim_buf_get_name(bufnr))
-      return
-    end
-    if vim.b[bufnr].fex_visible then
-      if not dir_addchanges(bufnr) then
-        ok = false
-      end
-      fexbufs[bufnr] = true
-    end
-  end
-  if not ok then return end
-  if validate() and confirm() then
-    commit()
-    for bufnr in pairs(fexbufs) do
-      if vim.fn.bufexists(bufnr) == 1 then
-        dir_update(bufnr)
-      end
-    end
-  end
+  if not add_changes() then return end
+  if not validate() then return end
+  if not confirm() then return end
+  commit()
+  update()
 end
 
 --- Tests if a buffer is a directory.
@@ -452,17 +481,6 @@ local function dir_setup(bufnr)
     group = augroup,
     buffer = bufnr,
     callback = sync,
-  })
-  vim.api.nvim_create_autocmd({ "BufDelete", "BufUnload", "BufWipeout" }, {
-    desc = "Remove fex data associated with a buffer when it's removed.",
-    group = augroup,
-    buffer = bufnr,
-    callback = function()
-      if upthreads[bufnr] then
-        upthreads[bufnr]:abort()
-        upthreads[bufnr] = nil
-      end
-    end,
   })
   vim.keymap.set("", "<cr>", function()
     local line = vim.api.nvim_get_current_line()
@@ -558,6 +576,20 @@ vim.api.nvim_create_autocmd("BufWinEnter", {
       setconceal(0)
     else
       unsetconceal(0)
+    end
+  end,
+})
+
+vim.api.nvim_create_autocmd({ "BufDelete", "BufUnload", "BufWipeout" }, {
+  desc = "Remove fex data associated with a buffer when it's removed.",
+  group = augroup,
+  callback = function()
+    if vim.bo.ft == "fex" then
+      local bufnr = vim.api.nvim_get_current_buf()
+      if upthreads[bufnr] then
+        upthreads[bufnr]:abort()
+        upthreads[bufnr] = nil
+      end
     end
   end,
 })
