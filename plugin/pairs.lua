@@ -63,7 +63,7 @@ local function openclose(pair)
       local col = vim.api.nvim_win_get_cursor(0)[2]
       if paircounts[pair.open] and line:sub(col + 1, col + 1) == pair.close then
         paircounts[pair.open] = paircounts[pair.open] > 1 and paircounts[pair.open] - 1 or nil
-        return "<right>"
+        return pair.close .. "<del>"
       elseif not pair.notafter or not line:sub(col, col):find(pair.notafter) then
         paircounts[pair.open] = paircounts[pair.open] and paircounts[pair.open] + 1 or 1
         return pair.open .. pair.close .. "<left>"
@@ -98,7 +98,7 @@ local function close(pair)
       local col = vim.api.nvim_win_get_cursor(0)[2]
       if paircounts[pair.open] and vim.api.nvim_get_current_line():sub(col + 1, col + 1) == pair.close then
         paircounts[pair.open] = paircounts[pair.open] > 1 and paircounts[pair.open] - 1 or nil
-        return "<right>"
+        return pair.close .. "<del>"
       end
     end
     return pair.close
