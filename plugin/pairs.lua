@@ -53,6 +53,20 @@ local ft = {
 --- @type table<string, integer>
 local paircounts = {}
 
+--- Whether or not the per-insert free typeover has been used.
+--- @type boolean
+local freetypeover = true
+
+--- Returns the correct typeover keymap given where the cursor is and the
+--- current buffer's text width.
+--- @param pair Pairs.Pair The pair that's being typed over.
+--- @return string
+local function typeoverkeys(pair)
+  return vim.api.nvim_win_get_cursor(0)[2] == vim.bo.textwidth
+    and pair.close .. "<del>"
+    or "<right>"
+end
+
 --- Generates an expr keymap function to open or close a symmetrical pair.
 --- @param pair Pairs.Pair The rule to generate the keymap function for.
 --- @return fun(): string
@@ -63,7 +77,10 @@ local function openclose(pair)
       local col = vim.api.nvim_win_get_cursor(0)[2]
       if paircounts[pair.open] and line:sub(col + 1, col + 1) == pair.close then
         paircounts[pair.open] = paircounts[pair.open] > 1 and paircounts[pair.open] - 1 or nil
-        return pair.close .. "<del>"
+        return typeoverkeys(pair)
+      elseif freetypeover and line:sub(col + 1, col + 1) == pair.close then
+        freetypeover = false
+        return typeoverkeys(pair)
       elseif not pair.notafter or not line:sub(col, col):find(pair.notafter) then
         paircounts[pair.open] = paircounts[pair.open] and paircounts[pair.open] + 1 or 1
         return pair.open .. pair.close .. "<left>"
@@ -94,12 +111,16 @@ end
 --- @return fun(): string
 local function close(pair)
   return function()
-    if vim.b.pairs_rules and vim.b.pairs_rules[pair.open] then
-      local col = vim.api.nvim_win_get_cursor(0)[2]
-      if paircounts[pair.open] and vim.api.nvim_get_current_line():sub(col + 1, col + 1) == pair.close then
-        paircounts[pair.open] = paircounts[pair.open] > 1 and paircounts[pair.open] - 1 or nil
-        return pair.close .. "<del>"
-      end
+    if not vim.b.pairs_rules or not vim.b.pairs_rules[pair.open] then return pair.close end
+    local col = vim.api.nvim_win_get_cursor(0)[2]
+    if vim.api.nvim_get_current_line():sub(col + 1, col + 1) ~= pair.close then return pair.close end
+    if paircounts[pair.open] then
+      paircounts[pair.open] = paircounts[pair.open] > 1 and paircounts[pair.open] - 1 or nil
+      return typeoverkeys(pair)
+    end
+    if freetypeover then
+      freetypeover = false
+      return typeoverkeys(pair)
     end
     return pair.close
   end
@@ -160,7 +181,10 @@ local augroup = vim.api.nvim_create_augroup("pairs", { clear = true })
 vim.api.nvim_create_autocmd("InsertLeave", {
   desc = "Reset pair typeover counts and surround state.",
   group = augroup,
-  callback = function() paircounts = {} end,
+  callback = function()
+    paircounts = {}
+    freetypeover = true
+  end,
 })
 
 vim.api.nvim_create_autocmd("FileType", {
