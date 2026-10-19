@@ -10,7 +10,17 @@
 --                       github.com/simirian/nvim                             --
 --------------------------------------------------------------------------------
 
-vim.cmd.colorscheme("yicks")
+local sysname = vim.uv.os_uname().sysname
+TTY = not vim.env.DISPLAY and not vim.env.WAYLAND_DISPLAY
+    and not sysname == "Windows_NT" and not sysname == "OSX"
+
+if TTY then
+  vim.o.termguicolors = false
+  vim.cmd.colorscheme("default")
+else
+  vim.cmd.colorscheme("yicks")
+  vim.o.termguicolors = true
+end
 
 -- ((options)) -----------------------------------------------------------------
 
@@ -37,7 +47,7 @@ vim.o.suffixesadd = ".md"
 vim.o.swapfile = false
 vim.o.shada = ""
 
-if vim.uv.os_uname().sysname == "Windows_NT" then
+if sysname == "Windows_NT" then
   vim.o.shelltemp = false
   vim.o.shell = "powershell"
   vim.o.shellcmdflag = "-Command $PSDefaultParameterValues['Out-File:Encoding']='utf8';"
