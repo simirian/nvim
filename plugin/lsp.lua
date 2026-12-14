@@ -8,18 +8,16 @@ vim.diagnostic.config {
     return icons[diagnostic.severity]
   end },
   status = { format = function(counts)
-    local line = "%#User2#"
     if next(counts) == nil then
-      return line .. "  0 %*"
+      return " " .. (TTY and "ok" or " ") .. " "
     end
-    for severity, icon in ipairs(icons) do
+    local items = {}
+    for severity, name in ipairs { "Error", "Warn", "Info", "Hint" } do
       if counts[severity] then
-        local sstr = vim.diagnostic.severity[severity]
-        local hl = "Diagnostic" .. sstr:sub(1, 1) .. sstr:sub(2):lower()
-        line = line .. " %$" .. hl .. "$" .. icon .. counts[severity]
+        table.insert(items, "%$Diagnostic" .. name .. "$" .. counts[severity])
       end
     end
-    return line .. " %*"
+    return " " .. table.concat(items, " ") .. " "
   end },
   signs = false,
   update_in_insert = true,

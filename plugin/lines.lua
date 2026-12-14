@@ -16,36 +16,17 @@ function Statusline()
   local winid = vim.g.statusline_winid
   local bufnr = vim.api.nvim_win_get_buf(winid)
 
-  local left = ""
-  if next(vim.lsp.get_clients { bufnr = bufnr }) then
-    left = vim.diagnostic.status(bufnr)
-  else
-    left = "%#User2#" .. (vim.wo[winid].spell and "  " or "  ") .. "%{wordcount().words} %*"
-  end
+  -- diagnostics, word count, spell/wrap
+  local left = "%#User2#" .. (next(vim.lsp.get_clients({ bufnr = bufnr })) and vim.diagnostic.status(bufnr) or " - %*")
+      .. " " .. vim.api.nvim_win_call(winid, vim.fn.wordcount).words
+      .. " " .. (vim.wo[winid].spell and "s" or "") .. (vim.wo[winid].wrap and "w" or "")
 
-  local bufname = vim.api.nvim_buf_get_name(bufnr)
-  local isterm = bufname:sub(1, 7) == "term://"
-  local name = vim.b[bufnr].bufname or
-      (isterm and vim.fs.normalize(bufname:match("^term://(.-)//")) or "%f")
-  local ico, hl = unpack(vim.b[bufnr].icon or {})
-  if not ico or not hl then
-    if isterm then
-      ico, hl = "", "IconLime"
-    else
-      ico, hl = require("icons").get(bufnr)
-    end
-  end
-  local center = " %#" .. hl .. "#" .. ico .. " %*" .. name .. " %n " .. (vim.bo[bufnr].modified and " " or "") .. "%*"
+  -- bufnr, bufname, modified
+  local center = "%n " .. (vim.b[bufnr].term_title or vim.b[bufnr].bufname or "%f") .. " %M"
 
-  local right = "%#User2# %l/%L %c "
+  -- ruler
+  local right = "%#User2# %{%&rulerformat%} "
 
-  local leftwidth = vim.api.nvim_eval_statusline(left, { winid = winid }).width
-  local rightwidth = vim.api.nvim_eval_statusline(right, { winid = winid }).width
-  if leftwidth > rightwidth then
-    right = (" "):rep(leftwidth - rightwidth) .. right
-  else
-    left = left .. (" "):rep(rightwidth - leftwidth)
-  end
   return left .. "%=" .. center .. "%=" .. right
 end
 
@@ -97,6 +78,7 @@ vim.api.nvim_create_autocmd({ "TabNew", "TabEnter", "VimResized", "UIEnter" }, {
   end,
 })
 
+vim.o.rulerformat = "%l/%L %c"
 vim.o.statusline = "%!v:lua.Statusline()"
 vim.o.laststatus = 2
 vim.o.showtabline = 0
