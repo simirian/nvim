@@ -17,8 +17,8 @@ function Statusline()
   local bufnr = vim.api.nvim_win_get_buf(winid)
 
   -- diagnostics, word count, spell/wrap
-  local left = "%#User2#" .. (next(vim.lsp.get_clients({ bufnr = bufnr })) and vim.diagnostic.status(bufnr) or " - %*")
-      .. " " .. vim.api.nvim_win_call(winid, vim.fn.wordcount).words
+  local left = "%#User2#" .. (next(vim.lsp.get_clients({ bufnr = bufnr })) and vim.diagnostic.status(bufnr) or " - ")
+      .. "%* " .. vim.api.nvim_win_call(winid, vim.fn.wordcount).words
       .. " " .. (vim.wo[winid].spell and "s" or "") .. (vim.wo[winid].wrap and "w" or "")
 
   -- bufnr, bufname, modified
