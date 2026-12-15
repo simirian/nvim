@@ -12,13 +12,12 @@
 
 local sysname = vim.uv.os_uname().sysname
 TTY = not vim.env.DISPLAY and not vim.env.WAYLAND_DISPLAY
-    and not sysname == "Windows_NT" and not sysname == "OSX"
+    and not (sysname == "Windows_NT") and not (sysname == "OSX")
 
+vim.cmd.colorscheme("yicks")
 if TTY then
   vim.o.termguicolors = false
-  vim.cmd.colorscheme("default")
 else
-  vim.cmd.colorscheme("yicks")
   vim.o.termguicolors = true
 end
 
@@ -41,7 +40,7 @@ vim.o.ignorecase = true
 vim.o.smartcase = true
 
 vim.o.path = ".,,**"
-vim.opt.isfname:remove { "[", "]" }
+vim.opt.isfname:remove({ "[", "]" })
 vim.o.suffixesadd = ".md"
 
 vim.o.swapfile = false
