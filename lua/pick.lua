@@ -86,7 +86,7 @@ local pwin
 local function openwins()
   local base = {
     relative = "editor",
-    border = "solid",
+    border = "rounded",
     style = "minimal",
   }
   local top = math.floor(vim.o.lines / 10)
@@ -96,17 +96,19 @@ local function openwins()
   iwin = vim.api.nvim_open_win(ibuf, true, vim.tbl_deep_extend("force", base, {
     row = top,
     col = right,
-    width = preview and math.floor(fullwidth / 2) - 2 or fullwidth - 2,
+    width = preview and math.floor(fullwidth / 2) - 1 or fullwidth - 2,
     height = 1,
+    border = { "╭", "─", preview and "┬" or "╮", "│", "┤", "─", "├", "│" },
   }))
   vim.wo[iwin].winhighlight = "NormalFloat:PickInput,FloatBorder:PickInput"
   vim.wo[iwin].statuscolumn = "%#PickInput#   "
   lwin = vim.api.nvim_open_win(lbuf, false, vim.tbl_deep_extend("force", base, {
-    row = top + 3,
+    row = top + 2,
     col = right,
-    width = preview and math.floor(fullwidth / 2) - 2 or fullwidth - 2,
-    height = fullheight - 5,
+    width = preview and math.floor(fullwidth / 2) - 1 or fullwidth - 2,
+    height = fullheight - 4,
     focusable = false,
+    border = { "╭", "─", "╮", "│", preview and "┴" or "╯", "─", "╰", "│" },
   }))
   vim.wo[lwin].cursorline = true
   vim.wo[lwin].winhighlight = "NormalFloat:PickList,FloatBorder:PickList,CursorLine:Search"
@@ -114,7 +116,7 @@ local function openwins()
     pwin = vim.api.nvim_open_win(pbuf, false, vim.tbl_deep_extend("force", base, {
       row = top,
       col = right + math.floor(fullwidth / 2),
-      width = math.floor(fullwidth / 2) - 2,
+      width = math.floor(fullwidth / 2) - 1,
       height = fullheight - 2,
     }))
     vim.wo[pwin].winhighlight = "NormalFloat:PickList,FloatBorder:PickList"
