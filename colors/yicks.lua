@@ -5,35 +5,55 @@
 -- - github.com/nanotech/jellybeans.vim
 -- - github.com/xero/miasma.nvim
 
-local red = "#bf4840" -- keywords, preprocessor
-local orange = "#c17a44" -- functions, literals
-local yellow = "#b4a03c" -- variables
-local lime = "#819e3d" -- types, modules
-local green = "#5b8f38" -- strings, links
-local cyan = "#357e92" -- special strings
-local blue = "#4366a3"
-local purple = "#7944a7"
+local red = { gui = "#d84038", tui = "Red" }       -- keywords, preprocessor
+local orange = { gui = "#e27c38", tui = "Yellow" } -- functions, literals
+local yellow = { gui = "#d1c64a", tui = "Yellow" } -- variables
+local lime = { gui = "#8ead25", tui = "Green" }    -- types, modules
+local green = { gui = "#4a9e25", tui = "Green" }   -- strings, links
+local cyan = { gui = "#4bbfb4", tui = "Cyan" }     -- special strings
+local blue = { gui = "#5984c1", tui = "Blue" }
+local purple = { gui = "#8f5ccf", tui = "Magenta" }
 
-local back = "#1e1d1c" -- normal background
-local backlight = "#2b2927" -- pum, float background
-local select = "#363432" -- selections, buffer markers, highlights
-local border = "#4c4844" -- borders
-local textbg = "#5d534b" -- line number, end of buffer
-local textdark = "#807870" -- dark text
-local text = "#a09890" -- normal text
-local textlight = "#d0c8c0" -- standout text
+local ttyblack = 0
+local ttydark = 8
+local ttylight = 7
+local ttywhite = 15
+
+local back = { gui = "#1e1d1c", tui = 0 }       -- normal background
+local select = { gui = "#363432", tui = 0 }     -- selections, buffer markers, highlights
+local border = { gui = "#4c4844", tui = 7 }     -- borders
+local textdark = { gui = "#807870", tui = 8 }   -- dark text
+local text = { gui = "#b0a8a0", tui = 7 }       -- normal text
+local textlight = { gui = "#fffdfb", tui = 15 } -- standout text
 
 vim.cmd("hi clear")
 vim.g.colors_name = "yicks"
 
+--- @class hlopts: vim.api.keyset.highlight
+--- @field fg? {gui: string, tui: string | number}
+--- @field bg? {gui: string, tui: string | number}
+--- @field sp? {gui: string, tui: string | number}
+
 --- Sets a highlight group. Thin wrapper for `vim.api.nvim_set_hl()` that can
 --- take a single string argument to create a link.
 --- @param group string The highlight group to set.
---- @param highlight string|vim.api.keyset.highlight The highlight options.
+--- @param highlight string|hlopts The highlight options.
 local function hi(group, highlight)
   local opts = vim.deepcopy(highlight --[[@as table]])
   if type(opts) == "string" then
     opts = { link = opts }
+  else
+    if highlight.fg then
+      opts.fg = highlight.fg.gui
+      opts.ctermfg = opts.ctermfg or highlight.fg.tui
+    end
+    if highlight.bg then
+      opts.bg = highlight.bg.gui
+      opts.ctermbg = opts.ctermbg or highlight.bg.tui
+    end
+    if highlight.sp then
+      opts.sp = highlight.sp.gui
+    end
   end
   vim.api.nvim_set_hl(0, group, opts)
 end
@@ -44,7 +64,7 @@ end
 hi("Normal", { fg = text, bg = back })
 hi("NormalNC", "Normal")
 
-hi("NonText", { fg = textbg })
+hi("NonText", { fg = textdark })
 hi("Folded", { fg = textdark })
 hi("SpecialKey", { fg = textdark })
 hi("Whitespace", "NonText")
@@ -52,10 +72,10 @@ hi("Whitespace", "NonText")
 hi("MatchParen", { fg = textlight })
 hi("Conceal", { fg = textlight })
 
-hi("EndOfBuffer", { fg = textbg })
+hi("EndOfBuffer", { fg = textdark })
 
 -- selection
-hi("Visual", { bg = select })
+hi("Visual", { bg = select, ctermfg = ttyblack, ctermbg = ttylight })
 hi("VisualNOS", "Visual")
 hi("QuickFixLine", "Visual")
 
@@ -80,10 +100,10 @@ hi("TermCursor", "Cursor")
 -- buffer markers
 hi("CursorLine", { bg = select })
 hi("CursorColumn", "CursorLine")
-hi("ColorColumn", "CursorLine")
+hi("ColorColumn", { bg = select, ctermbg = "Yellow" })
 
 -- status column
-hi("LineNr", { fg = textbg })
+hi("LineNr", { fg = textdark })
 hi("LineNrAbove", "LineNr")
 hi("LineNrBelow", "LineNr")
 hi("FoldColumn", "LineNr")
@@ -94,27 +114,27 @@ hi("CursorLineFold", "CursorLineNr")
 hi("CursorLineSign", "CursorLineNr")
 
 -- borders
-hi("WinSeparator", { fg = border, bg = border })
+hi("WinSeparator", { fg = textdark })
 hi("MsgSeparator", "WinSeparator")
 
-hi("StatusLine", { fg = yellow, bg = border })
-hi("StatusLineNC", { fg = text, bg = border })
+hi("StatusLine", { fg = yellow, bg = border, ctermfg = "Yellow", ctermbg = ttydark })
+hi("StatusLineNC", { fg = text, bg = border, ctermbg = ttydark })
 hi("StatusLineTerm", "StatusLine")
 hi("StatusLineTermNC", "StatusLineNC")
 
-hi("TabLine", { fg = text, bg = select })
-hi("TabLineFill", { fg = text, bg = border })
-hi("TabLineSel", { fg = back, bg = yellow })
+hi("TabLine", { fg = text, bg = select, ctermbg = ttyblack })
+hi("TabLineFill", { fg = text, bg = border, ctermbg = ttyblack })
+hi("TabLineSel", { fg = back, bg = yellow, ctermfg = "Yellow", ctermbg = ttyblack })
 
 hi("WinBar", "StatusLine")
 hi("WinBarNC", "StatusLineNC")
 
-hi("User1", { fg = back, bg = yellow })
-hi("User2", { fg = yellow, bg = select })
+hi("User1", { fg = back, bg = yellow, ctermfg = "Yellow", ctermbg = ttyblack })
+hi("User2", { fg = yellow, bg = select, ctermfg = "Yellow", ctermbg = ttyblack })
 
 -- floats
-hi("NormalFloat", { fg = text, bg = backlight })
-hi("FloatBorder", { fg = textdark, bg = backlight })
+hi("NormalFloat", { fg = text, bg = back })
+hi("FloatBorder", { fg = textdark, bg = back })
 hi("FloatShadow", { fg = textdark, bg = back })
 hi("FloatShadowThrough", "FloatShadow")
 hi("FloatTitle", "NormalFloat")
@@ -124,12 +144,12 @@ hi("FloatFooter", "FloatTitle")
 hi("Pmenu", "NormalFloat")
 hi("PmenuKind", "Pmenu")
 hi("PmenuExtra", "Pmenu")
-hi("PmenuMatch", { fg = textdark })
+hi("PmenuMatch", { fg = textdark, ctermfg = "Yellow" })
 
 hi("PmenuSel", { fg = yellow, bg = select })
 hi("PmenuKindSel", "PmenuSel")
 hi("PmenuExtraSel", "PmenuSel")
-hi("PmenuMatchSel", { fg = orange })
+hi("PmenuMatchSel", { fg = orange, ctermfg = "Red" })
 
 hi("PmenuSbar", { bg = border })
 hi("PmenuThumb", { bg = yellow })
@@ -153,7 +173,7 @@ hi("StdoutMsg", "Normal")
 
 -- misc
 hi("Directory", { fg = yellow })
-hi("SnippetTabstop", { bg = select })
+hi("SnippetTabstop", "Visual")
 hi("SnippetTabstopActive", "SnippetTabstop")
 -- no idea what these are
 hi("ComplMatchIns", { fg = purple, bg = red })
@@ -167,7 +187,7 @@ hi("ComplHintMore", { fg = purple, bg = red })
 -- isn't needed.
 
 -- variables
-hi("Identifier", { fg = yellow })
+hi("Identifier", { fg = yellow, ctermfg = ttylight })
 hi("@variable", "Identifier")
 hi("@variable.builtin", "@variable")
 hi("@variable.parameter", "@variable")
@@ -175,7 +195,7 @@ hi("@variable.parameter.builtin", "@variable.builtin")
 hi("@variable.member", "@property")
 
 -- constants
-hi("Constant", { fg = yellow })
+hi("Constant", { fg = yellow, ctermfg = ttylight })
 hi("@constant", "Constant")
 hi("@constant.builtin", "@constant")
 hi("@constant.macro", "@constant")
@@ -189,12 +209,12 @@ hi("Label", "Statement")
 hi("@label", "Label")
 
 -- strings
-hi("String", { fg = green })
+hi("String", { fg = green, ctermfg = "DarkGreen" })
 hi("@string", "String")
 hi("@string.documentation", "@string")
-hi("@string.regexp", { fg = cyan })
+hi("@string.special", { fg = cyan, ctermfg = "Green" })
+hi("@string.regexp", "@string.special")
 hi("@string.escape", "@string.regexp")
-hi("@string.special", "@string.regexp")
 hi("@string.special.symbol", "@string.regexp")
 hi("@string.special.path", "@string.regexp")
 hi("@string.special.url", "@string.regexp")
@@ -205,16 +225,16 @@ hi("@character", "Character")
 hi("@character.special", "@character")
 
 -- boolean literal
-hi("Boolean", { fg = orange })
+hi("Boolean", { fg = orange, ctermfg = ttylight })
 hi("@boolean", "Boolean")
 -- numbers
-hi("Number", { fg = orange })
+hi("Number", { fg = orange, ctermfg = ttylight })
 hi("@number", "Number")
 hi("Float", "Number")
 hi("@number.float", "Float")
 
 -- types
-hi("Type", { fg = lime })
+hi("Type", { fg = lime, ctermfg = ttywhite })
 hi("StorageClass", "Type")
 hi("Structure", "Type")
 hi("Typedef", "Type")
@@ -236,7 +256,7 @@ hi("@function.method", "@function")
 hi("@function.method.call", "@function")
 
 -- most symbols
-hi("Operator", {fg = text})
+hi("Operator", { fg = text, ctermfg = ttylight })
 hi("@constructor", "@operator")
 hi("@operator", "Operator")
 
@@ -287,8 +307,8 @@ hi("@comment.documentation", "SpecialComment")
 
 hi("@comment.error", { fg = red })
 hi("@comment.warning", { fg = orange })
-hi("@comment.todo", { fg = back, bg = yellow })
-hi("@comment.note", { fg = back, bg = cyan })
+hi("@comment.todo", { fg = back, bg = yellow, ctermfg = "Blue", ctermbg = ttyblack })
+hi("@comment.note", { fg = back, bg = cyan, ctermfg = "Cyan", ctermbg = ttyblack })
 
 -- markup
 hi("@markup.heading", { fg = yellow })
@@ -300,7 +320,7 @@ hi("@markup.math", { fg = blue })
 
 hi("@markup.link", { fg = green })
 hi("@markup.link.label", "@markup.link")
-hi("@markup.link.url", { fg = green, sp = green, underline = true })
+hi("@markup.link.url", { fg = green, sp = green, underline = true, ctermfg = "DarkGreen", cterm = {} })
 
 hi("@markup.raw", { fg = textdark })
 hi("@markup.raw.block", "@markup.raw")
@@ -310,10 +330,10 @@ hi("@markup.list.checked", "@markup.list")
 hi("@markup.list.unchecked", "@markup.list")
 
 -- diffs
-hi("DiffAdd", { fg = back, bg = green })
-hi("DiffChange", { fg = back, bg = blue })
-hi("DiffDelete", { fg = back, bg = red })
-hi("DiffText", { fg = back, bg = orange })
+hi("DiffAdd", { fg = green })
+hi("DiffChange", { fg = blue })
+hi("DiffDelete", { fg = red })
+hi("DiffText", { fg = yellow })
 hi("DiffTextAdd", "DiffText")
 hi("Added", "DiffAdd")
 hi("Changed", "DiffChange")
@@ -324,7 +344,7 @@ hi("@diff.delta", "DiffChange")
 
 -- tags
 hi("Tag", { fg = green })
-hi("@tag", { fg = green })
+hi("@tag", "Tag")
 hi("@tag.builtin", { fg = cyan })
 hi("@tag.attribute", { fg = text })
 hi("@tag.delimiter", { fg = text })
@@ -384,11 +404,7 @@ hi("CalDay", { fg = text, bg = select })
 hi("CalToday", { fg = back, bg = yellow })
 hi("CalNoToday", { fg = back, bg = text })
 hi("CalOther", { fg = textdark, bg = select })
-hi("CalNoOther", { fg = textdark})
-
--- pick groups
-hi("PickInput", { fg = text, bg = select })
-hi("PickList", { fg = text, bg = backlight })
+hi("CalNoOther", { fg = textdark })
 
 -- icon highlights
 hi("IconRed", { fg = red })
