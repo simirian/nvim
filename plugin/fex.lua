@@ -8,6 +8,7 @@ local async = require("async")
 
 vim.g.loaded_netrw = 1
 vim.g.loaded_netrwPlugin = 1
+vim.g.loaded_nvim_dir_plugin = 1 -- nvim added a *new* file explorer for some reason
 
 local augroup = vim.api.nvim_create_augroup("fex", { clear = true })
 local ns = vim.api.nvim_create_namespace("fex")
